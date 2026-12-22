@@ -10,7 +10,7 @@ All notable project changes are recorded here.
 - Weekly-seasonal demand forecasts with a capped trend signal and estimated ranges.
 - CSV forecast and holdout-evaluation CLI commands.
 - JSON HTTP forecast API and health endpoint.
-- Unit and HTTP integration tests, sample input, Python packaging, CI, and container deployment files.
+- Unit and HTTP integration tests, sample input, Python packaging, Ruff linting in CI, and container deployment files.
 
 ### Security and reliability
 

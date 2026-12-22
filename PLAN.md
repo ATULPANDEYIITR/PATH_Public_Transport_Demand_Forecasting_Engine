@@ -10,18 +10,20 @@
 - [x] Add unit and HTTP integration tests for core, error, and edge paths.
 - [x] Add Python packaging, configuration examples, CI, and container deployment files.
 - [x] Document installation, usage, model assumptions, API, operations, and limitations.
-- [x] Pass GitHub Actions matrix checks on Python 3.11, 3.12, and 3.13.
-- [ ] Verify a fresh clone from a Git-capable execution environment (the current execution container cannot resolve \`github.com\`).
+- [x] Add Ruff linting, package build/install, compilation, tests, and CLI checks to CI.
+- [x] Pass the GitHub Actions matrix on Python 3.11, 3.12, and 3.13.
+- [ ] Verify the full README-only setup from a fresh clone in a Git-capable execution environment. The current execution container cannot resolve github.com.
 - [ ] Build and run the container on a Docker-capable host.
-- [ ] Create and push the requested backup and release tags (tag creation is not exposed by the available GitHub connector actions; the original state is preserved on \`backup-before-agent\`).
+- [ ] Create and push backup and release tags. Tag creation is not exposed by the available GitHub connector; the original state is preserved on backup-before-agent.
+- [ ] Deploy to a live environment when a deployment platform, domain, and credentials are configured.
 
 ## Prioritized milestones
 
 1. **Data and model foundation:** strict ingestion, daily series checks, explicit zero-fill choice, route/stop weekly-seasonal forecast, and holdout metrics.
 2. **Interfaces:** CLI for forecast/backtest and a dependency-free JSON HTTP API.
-3. **Quality and operations:** tests, input limits, safe CSV output, CI, non-root container, and health checks.
+3. **Quality and operations:** tests, input limits, safe CSV output, Ruff lint, CI, non-root container, and health checks.
 4. **Documentation and release readiness:** usage guide, sample input, configuration, change log, and progress record.
-5. **External verification:** hosted CI passed; fresh-clone and container verification require a Git/Docker-capable environment. Tag creation depends on repository ref-write support.
+5. **External verification and deployment:** GitHub-hosted CI passed; full README-only clean-clone and Docker checks require an execution environment with Git/network and Docker access. Tag creation depends on repository ref-write support. Live deployment requires existing hosting configuration and credentials.
 
 ## Decisions
 
@@ -31,3 +33,4 @@
 - Reject missing calendar dates by default. Zero filling is available only through an explicit option because an absent record does not necessarily mean zero passenger demand.
 - Use a transparent weekly-seasonal profile with a capped trend signal. The range is a heuristic estimate, not a calibrated statistical prediction interval.
 - Bind the HTTP API to loopback by default. Public exposure requires a trusted TLS/authentication proxy.
+- Use Ruff as a CI-only static lint tool; it is not a runtime dependency.

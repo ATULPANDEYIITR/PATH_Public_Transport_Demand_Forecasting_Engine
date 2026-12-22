@@ -2,37 +2,41 @@
 
 ## Starting state
 
-- Default branch: \`main\`.
-- Starting commit: \`3b38f08b740fca09c233bd238868ff3e96fd546b\`.
-- Repository permission: authenticated GitHub connection reported admin and push access.
-- Starting tree: \`.gitignore\`, \`README.md\`, \`main.py\`, \`requirements.txt\`, \`src/__init__.py\`, and one no-op test.
-- Baseline: \`python main.py\` printed an initialization message; \`pytest\` reported one passing test whose assertion was unconditional. \`unittest\` discovered zero tests.
-- No open issues or pull requests were found. No workflow files or deployment configuration existed.
-- Direct \`git clone\` from the execution container was blocked because the container could not resolve \`github.com\`. Repository reads and writes were performed through the authenticated GitHub connection.
-- The \`backup-before-agent\` branch was created at the starting commit. The available GitHub connector does not expose a tag-create action, so the requested backup tag was not created.
+- Default branch: main.
+- Starting commit: 3b38f08b740fca09c233bd238868ff3e96fd546b.
+- The authenticated GitHub connection reported admin and push access.
+- The original tree contained a minimal Python entry point, a short README, requirements file, an empty package marker, and one no-op test.
+- Baseline: python main.py printed an initialization message; pytest reported one passing test with an unconditional assertion; unittest discovered zero tests.
+- No open issues or pull requests, workflow files, or deployment configuration were found.
+- Direct git clone from the execution container was blocked because it could not resolve github.com. Repository reads and writes were completed through the authenticated GitHub connection.
+- The backup-before-agent branch preserves the original commit. The available GitHub connector does not expose a tag-create action, so the requested backup tag was not created.
 
 ## Completed
 
-- Defined the input contract, validation rules, model behavior, error handling, and implementation milestones in \`PLAN.md\`.
+- Documented the input contract, validation rules, model behavior, error handling, milestones, and decisions in PLAN.md.
 - Implemented daily demand parsing, route/stop aggregation, UTC normalization, gap validation, and explicit zero-fill support.
-- Implemented weekly-seasonal forecasts, bounded trend, estimated forecast ranges, and holdout evaluation metrics.
-- Implemented CSV CLI, JSON HTTP API, \`/health\`, and input-size/type checks.
-- Added tests for ingestion, model behavior, CLI output, and HTTP integration.
-- Added packaging, sample data, CI, Docker, Compose, \`.env.example\`, \`.dockerignore\`, and revised \`.gitignore\`.
-- Committed the implementation to \`main\` as \`9820254b4f35ea832fa97f0cc46e9305bcca65bc\` (\`feat: implement public transport demand forecasting engine\`).
-- Confirmed the \`main\` ref points to that commit and the original commit remains available on \`backup-before-agent\`.
-- Reviewed the one-commit diff: 29 files added/modified and the two obsolete placeholder files removed. The diff is a fast-forward from the original main head.
-- Ran \`git diff --cached --check\` and a common credential/private-key pattern scan; no whitespace errors or credential-pattern matches were reported.
+- Implemented weekly-seasonal forecasts, a capped trend, heuristic forecast ranges, and holdout evaluation metrics.
+- Implemented the CSV CLI, JSON HTTP API, /health endpoint, request-size limits, and input validation.
+- Added ingestion, forecasting, CLI, and HTTP integration tests.
+- Added Python packaging, synthetic sample data, GitHub Actions CI, Ruff linting, Dockerfile, Compose, environment example, Docker ignore rules, and revised git ignore rules.
+- Added README setup, usage, input contract, model limitations, API, security, architecture, container operations, and troubleshooting sections.
+- Implementation commit: 9820254b4f35ea832fa97f0cc46e9305bcca65bc.
+- CI lint workflow commit: 3faa52601db8e023157d2357a8032dfbc4b76fb8.
+- Ruff cleanup commit: f6803cf219378e828490a8749ca9f5a84421790c.
+- The main branch updates were fast-forward only. The backup-before-agent branch remains at the initial commit.
+- Final whitespace validation passed. The common API-key, cloud-key, and private-key pattern scan found no matches.
 
 ## Verification
 
-- Local verification: 21 unittest cases passed; pytest reported 21 passed and six subtests passed. Compile check, wheel build/install into a fresh virtual environment, CLI forecast/evaluate/help, and forecast CSV smoke checks passed.
-- GitHub Actions run [#1](https://github.com/ATULPANDEYIITR/PATH_Public_Transport_Demand_Forecasting_Engine/actions/runs/51084219473) completed successfully on Python 3.11, 3.12, and 3.13. Each matrix job installed the package, compiled source, ran unit/integration tests, and checked CLI help.
-- A global \`pip check\` reported an existing shared-environment conflict: \`moviepy 2.2.1\` requires \`pillow<12.0\`, while the shared container has \`pillow 12.3.0\`. PATH declares no runtime dependencies; this conflict is unrelated to the project.
+- Local unit tests: 21 passed.
+- Local pytest: 21 passed, with six subtests passed.
+- Local compile check, wheel build, wheel installation in a clean virtual environment, CLI help, forecast generation, evaluation, and CSV output smoke checks passed.
+- Final GitHub Actions run [#51085638688](https://github.com/ATULPANDEYIITR/PATH_Public_Transport_Demand_Forecasting_Engine/actions/runs/51085638688) completed successfully on Python 3.11, 3.12, and 3.13. All three jobs passed Ruff lint, package build/install, compilation, unit/integration tests, and CLI help.
+- A global pip check reported an unrelated shared-container conflict: moviepy 2.2.1 requires pillow below 12.0, while the shared container has pillow 12.3.0. PATH itself has no runtime third-party dependencies.
 
 ## Pending / blocked
 
-- Fresh-clone verification was not possible because the execution container could not resolve \`github.com\`. GitHub-hosted CI independently checked out the pushed commit and passed the documented build/test steps.
-- Docker is not installed in the execution container, so the image was not built or run. The Dockerfile and Compose configuration are committed but still need a Docker-capable host check.
-- No deployment platform, domain, or credentials were configured in the repository. No live deployment or URL was created.
-- The connector does not expose a Git tag-create/ref operation. The backup branch exists, but the requested \`backup-before-agent\` tag and a release tag remain uncreated.
+- The requested README-only fresh-clone verification was not performed locally because the execution container cannot resolve github.com. GitHub-hosted Actions performed fresh checkouts and passed the CI build and test steps.
+- Docker is not installed in the execution container, so the image was not built or run. Dockerfile and Compose configuration still need a Docker-capable host check.
+- No deployment platform, domain, or credentials were configured. No live deployment or URL was created.
+- The connector does not expose a Git tag-create operation. The backup branch exists, but backup-before-agent and release tags remain uncreated.

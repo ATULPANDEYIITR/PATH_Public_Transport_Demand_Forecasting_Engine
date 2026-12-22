@@ -92,14 +92,18 @@ python main.py evaluate --input data/sample_demand.csv --horizon 7
 
 The final `N` dates of each route/stop series are held out. The model is fitted on earlier dates and the result reports mean absolute error (MAE), root mean squared error (RMSE), and weighted absolute percentage error (WAPE). Evaluation requires at least seven training observations plus the holdout period.
 
-### Run tests
+### Run lint and tests
+
+Install the optional CI lint tool, then run lint, compile, and tests:
 
 ```bash
+python -m pip install "ruff>=0.11,<1"
+python -m ruff check path_demand_forecasting tests main.py
 python -m compileall -q path_demand_forecasting tests main.py
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-The test suite uses Python's built-in `unittest` and does not need pytest.
+The application and test suite use Python's standard library. Ruff is a development/CI tool only and is not a runtime dependency. The test suite uses Python's built-in `unittest` and does not need pytest.
 
 ## Forecast model and limitations
 
@@ -210,4 +214,4 @@ The container runs as a non-root user, uses a read-only root filesystem, drops L
 
 ## Project status
 
-The current implementation is a baseline forecasting engine. See [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), and [CHANGELOG.md](CHANGELOG.md) for implementation status and change history. The CI workflow is configured to run test and compile checks on Python 3.11, 3.12, and 3.13.
+The current implementation is a baseline forecasting engine. See [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), and [CHANGELOG.md](CHANGELOG.md) for implementation status and change history. The CI workflow runs Ruff lint, package build/install, compile, unit/integration tests, and CLI checks on Python 3.11, 3.12, and 3.13.
