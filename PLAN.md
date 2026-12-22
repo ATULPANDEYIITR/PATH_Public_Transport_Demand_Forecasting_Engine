@@ -10,9 +10,10 @@
 - [x] Add unit and HTTP integration tests for core, error, and edge paths.
 - [x] Add Python packaging, configuration examples, CI, and container deployment files.
 - [x] Document installation, usage, model assumptions, API, operations, and limitations.
-- [ ] Verify a fresh clone and GitHub Actions run on GitHub-hosted infrastructure.
+- [x] Pass GitHub Actions matrix checks on Python 3.11, 3.12, and 3.13.
+- [ ] Verify a fresh clone from a Git-capable execution environment (the current execution container cannot resolve \`github.com\`).
 - [ ] Build and run the container on a Docker-capable host.
-- [ ] Create and push the requested backup and release tags (tag creation is not exposed by the available GitHub connector actions).
+- [ ] Create and push the requested backup and release tags (tag creation is not exposed by the available GitHub connector actions; the original state is preserved on \`backup-before-agent\`).
 
 ## Prioritized milestones
 
@@ -20,7 +21,7 @@
 2. **Interfaces:** CLI for forecast/backtest and a dependency-free JSON HTTP API.
 3. **Quality and operations:** tests, input limits, safe CSV output, CI, non-root container, and health checks.
 4. **Documentation and release readiness:** usage guide, sample input, configuration, change log, and progress record.
-5. **External verification:** validate hosted CI and container build; tag creation depends on repository ref-write support.
+5. **External verification:** hosted CI passed; fresh-clone and container verification require a Git/Docker-capable environment. Tag creation depends on repository ref-write support.
 
 ## Decisions
 
