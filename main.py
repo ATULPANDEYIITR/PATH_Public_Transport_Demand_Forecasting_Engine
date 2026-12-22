@@ -1,10 +1,6 @@
-"""
-PATH_Public_Transport_Demand_Forecasting_Engine
-"""
+"""Compatibility entry point for running PATH from a source checkout."""
 
-def main():
-    print("Project initialized successfully.")
-
+from path_demand_forecasting.cli import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

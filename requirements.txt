@@ -1,1 +1,2 @@
-# Project dependencies
+# Runtime uses only the Python standard library.
+# Install the project and its CLI with: python -m pip install -e .

@@ -1,31 +1,36 @@
-# Operating system
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-
-# Logs
+# Python bytecode and test/lint output
 *.log
-
-# Environment files
-.env
-.env.*
-
-# Python
-.venv/
-venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
 .coverage
 htmlcov/
+.mypy_cache/
+.ruff_cache/
 *.egg-info/
-dist/
 build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Generated forecasts and temporary files
+forecasts.csv
+outputs/
+*.tmp
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
 
 # Jupyter
 .ipynb_checkpoints/
