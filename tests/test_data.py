@@ -1,11 +1,15 @@
 """Tests for ingestion and calendar validation."""
 
-from datetime import date
-from pathlib import Path
 import tempfile
 import unittest
+from datetime import date
+from pathlib import Path
 
-from path_demand_forecasting.data import parse_observations, prepare_series, load_observations
+from path_demand_forecasting.data import (
+    load_observations,
+    parse_observations,
+    prepare_series,
+)
 from path_demand_forecasting.errors import DataValidationError
 
 

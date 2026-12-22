@@ -1,14 +1,14 @@
 """Small standard-library HTTP API for health checks and forecast requests."""
 
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from . import __version__
+from .data import parse_observations
 from .errors import ForecastError
 from .forecasting import ForecastConfig, forecast
-from .data import parse_observations
 
 LOGGER = logging.getLogger(__name__)
 MAX_REQUEST_BYTES = 1_048_576
@@ -40,13 +40,13 @@ class ForecastRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler
+    def do_GET(self) -> None:
         if self.path == "/health":
             self._send_json(200, {"status": "ok", "service": "PATH", "version": __version__})
             return
         self._send_json(404, {"error": "not_found", "message": "Endpoint not found."})
 
-    def do_POST(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler
+    def do_POST(self) -> None:
         if self.path != "/v1/forecast":
             self._send_json(404, {"error": "not_found", "message": "Endpoint not found."})
             return

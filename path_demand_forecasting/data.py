@@ -2,9 +2,10 @@
 
 import csv
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from .errors import DataValidationError
 from .models import DemandObservation

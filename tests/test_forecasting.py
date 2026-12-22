@@ -1,7 +1,7 @@
 """Tests for forecast logic, configuration, and evaluation."""
 
-from datetime import timedelta
 import unittest
+from datetime import timedelta
 
 from path_demand_forecasting.errors import InsufficientHistoryError
 from path_demand_forecasting.forecasting import ForecastConfig, backtest, forecast

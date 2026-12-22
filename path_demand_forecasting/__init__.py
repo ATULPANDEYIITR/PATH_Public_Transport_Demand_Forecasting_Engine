@@ -4,4 +4,4 @@ __version__ = "0.1.0"
 
 from .forecasting import ForecastConfig, ForecastResult, forecast
 
-__all__ = ["ForecastConfig", "ForecastResult", "forecast", "__version__"]
+__all__ = ["ForecastConfig", "ForecastResult", "__version__", "forecast"]

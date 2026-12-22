@@ -2,9 +2,9 @@
 
 import csv
 import os
-from pathlib import Path
 import tempfile
-from typing import Iterable
+from collections.abc import Iterable
+from pathlib import Path
 
 from .models import ForecastResult
 

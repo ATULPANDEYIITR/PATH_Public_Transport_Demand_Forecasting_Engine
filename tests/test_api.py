@@ -1,10 +1,10 @@
 """HTTP API integration tests using an ephemeral local server."""
 
-from datetime import date, timedelta
-from http.server import ThreadingHTTPServer
 import json
 import threading
 import unittest
+from datetime import date, timedelta
+from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 

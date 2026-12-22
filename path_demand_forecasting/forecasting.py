@@ -1,10 +1,10 @@
 """Deterministic weekly-seasonal baseline forecasting and holdout evaluation."""
 
-from dataclasses import dataclass
-from datetime import timedelta
 import math
 import statistics
-from typing import Iterable
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import timedelta
 
 from .data import prepare_series
 from .errors import DataValidationError, InsufficientHistoryError

@@ -1,10 +1,10 @@
 """CLI and output integration tests."""
 
 import csv
-from datetime import date, timedelta
-from pathlib import Path
 import tempfile
 import unittest
+from datetime import date, timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 from path_demand_forecasting.cli import main
@@ -31,9 +31,8 @@ class CliTests(unittest.TestCase):
         self.assertEqual(main(["forecast", "--input", "not-found.csv"]), 2)
 
     def test_invalid_port_environment_value_is_reported_by_argument_parser(self) -> None:
-        with patch.dict("os.environ", {"PATH_PORT": "not-a-port"}):
-            with self.assertRaises(SystemExit) as context:
-                main(["serve"])
+        with patch.dict("os.environ", {"PATH_PORT": "not-a-port"}), self.assertRaises(SystemExit) as context:
+            main(["serve"])
         self.assertEqual(context.exception.code, 2)
 
 
