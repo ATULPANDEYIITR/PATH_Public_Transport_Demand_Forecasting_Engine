@@ -25,31 +25,67 @@ class ApiIntegrationTests(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join(timeout=2)
 
+    def _post_json(self, path: str, payload: dict) -> dict:
+        body = json.dumps(payload).encode()
+        request = Request(
+            f"{self.base_url}{path}",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(request, timeout=2) as response:
+            return json.loads(response.read())
+
+    def _observations(self, days: int) -> list[dict]:
+        start = date(2026, 1, 1)
+        return [
+            {
+                "timestamp": (start + timedelta(days=index)).isoformat(),
+                "route_id": "R1",
+                "stop_id": "S1",
+                "boardings": 80 + index % 7,
+            }
+            for index in range(days)
+        ]
+
     def test_health_endpoint(self) -> None:
         with urlopen(f"{self.base_url}/health", timeout=2) as response:
             self.assertEqual(response.status, 200)
             self.assertEqual(json.loads(response.read())["status"], "ok")
+            self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+
+    def test_readiness_and_service_metadata_endpoints(self) -> None:
+        with urlopen(f"{self.base_url}/ready", timeout=2) as response:
+            self.assertEqual(json.loads(response.read())["status"], "ready")
+        with urlopen(f"{self.base_url}/v1/info", timeout=2) as response:
+            info = json.loads(response.read())
+        self.assertIn("model_version", info)
+        self.assertIn({"method": "POST", "path": "/v1/evaluate"}, info["endpoints"])
 
     def test_forecast_endpoint(self) -> None:
-        start = date(2026, 1, 1)
-        observations = [
-            {"timestamp": (start + timedelta(days=index)).isoformat(), "route_id": "R1", "stop_id": "S1", "boardings": 80 + index % 7}
-            for index in range(14)
-        ]
-        body = json.dumps({"observations": observations, "horizon": 2}).encode()
-        request = Request(
-            f"{self.base_url}/v1/forecast", data=body,
-            headers={"Content-Type": "application/json"}, method="POST",
+        result = self._post_json(
+            "/v1/forecast",
+            {"observations": self._observations(14), "horizon": 2},
         )
-        with urlopen(request, timeout=2) as response:
-            result = json.loads(response.read())
         self.assertEqual(result["forecast_count"], 2)
         self.assertEqual(len(result["forecasts"]), 2)
 
+    def test_evaluation_endpoint_returns_diagnostics(self) -> None:
+        result = self._post_json(
+            "/v1/evaluate",
+            {"observations": self._observations(21), "horizon": 7},
+        )["evaluation"]
+        self.assertEqual(result["horizon"], 7)
+        self.assertEqual(result["series_count"], 1)
+        self.assertIn("bias", result)
+        self.assertIn("smape_pct", result)
+
     def test_unsupported_media_type_is_rejected(self) -> None:
         request = Request(
-            f"{self.base_url}/v1/forecast", data=b"{}",
-            headers={"Content-Type": "text/plain"}, method="POST",
+            f"{self.base_url}/v1/forecast",
+            data=b"{}",
+            headers={"Content-Type": "text/plain"},
+            method="POST",
         )
         with self.assertRaises(HTTPError) as context:
             urlopen(request, timeout=2)
@@ -57,8 +93,10 @@ class ApiIntegrationTests(unittest.TestCase):
 
     def test_non_utf8_json_is_rejected(self) -> None:
         request = Request(
-            f"{self.base_url}/v1/forecast", data=b"\xff",
-            headers={"Content-Type": "application/json"}, method="POST",
+            f"{self.base_url}/v1/forecast",
+            data=b"\xff",
+            headers={"Content-Type": "application/json"},
+            method="POST",
         )
         with self.assertRaises(HTTPError) as context:
             urlopen(request, timeout=2)
@@ -66,8 +104,10 @@ class ApiIntegrationTests(unittest.TestCase):
 
     def test_invalid_request_is_rejected(self) -> None:
         request = Request(
-            f"{self.base_url}/v1/forecast", data=b"{bad json",
-            headers={"Content-Type": "application/json"}, method="POST",
+            f"{self.base_url}/v1/forecast",
+            data=b"{bad json",
+            headers={"Content-Type": "application/json"},
+            method="POST",
         )
         with self.assertRaises(HTTPError) as context:
             urlopen(request, timeout=2)

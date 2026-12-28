@@ -24,18 +24,30 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     forecast_parser = subparsers.add_parser("forecast", help="Generate a forecast CSV.")
-    forecast_parser.add_argument("--input", required=True, type=Path, help="Input demand CSV.")
-    forecast_parser.add_argument("--output", type=Path, default=Path("forecasts.csv"), help="Output CSV (default: forecasts.csv).")
+    forecast_parser.add_argument("--input", required=True, type=Path, help="Input demand CSV or JSON.")
+    forecast_parser.add_argument(
+        "--output", type=Path, default=Path("forecasts.csv"), help="Output CSV (default: forecasts.csv)."
+    )
     forecast_parser.add_argument("--horizon", type=int, default=7, help="Forecast horizon in days (1-365).")
-    forecast_parser.add_argument("--fill-missing-zero", action="store_true", help="Treat missing calendar dates as zero-demand days.")
+    forecast_parser.add_argument(
+        "--fill-missing-zero",
+        action="store_true",
+        help="Treat missing calendar dates as zero-demand days.",
+    )
 
     evaluate_parser = subparsers.add_parser("evaluate", help="Backtest the last N days of each series.")
-    evaluate_parser.add_argument("--input", required=True, type=Path, help="Input demand CSV.")
+    evaluate_parser.add_argument("--input", required=True, type=Path, help="Input demand CSV or JSON.")
     evaluate_parser.add_argument("--horizon", type=int, default=7, help="Holdout window in days (1-365).")
-    evaluate_parser.add_argument("--fill-missing-zero", action="store_true", help="Treat missing calendar dates as zero-demand days.")
+    evaluate_parser.add_argument(
+        "--fill-missing-zero",
+        action="store_true",
+        help="Treat missing calendar dates as zero-demand days.",
+    )
 
     serve_parser = subparsers.add_parser("serve", help="Start the JSON HTTP API.")
-    serve_parser.add_argument("--host", default=os.getenv("PATH_HOST", "127.0.0.1"), help="Bind host (default: 127.0.0.1).")
+    serve_parser.add_argument(
+        "--host", default=os.getenv("PATH_HOST", "127.0.0.1"), help="Bind host (default: 127.0.0.1)."
+    )
     serve_parser.add_argument("--port", type=int, default=os.getenv("PATH_PORT", "8080"), help="Bind port (default: 8080).")
     return parser
 

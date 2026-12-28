@@ -6,9 +6,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from . import __version__
-from .data import parse_observations
+from .data import MAX_OBSERVATIONS, parse_observations
 from .errors import ForecastError
-from .forecasting import ForecastConfig, forecast
+from .forecasting import MODEL_VERSION, ForecastConfig, backtest, forecast
 
 LOGGER = logging.getLogger(__name__)
 MAX_REQUEST_BYTES = 1_048_576
@@ -37,6 +37,9 @@ class ForecastRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'")
         self.end_headers()
         self.wfile.write(body)
 
@@ -44,10 +47,35 @@ class ForecastRequestHandler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self._send_json(200, {"status": "ok", "service": "PATH", "version": __version__})
             return
+        if self.path == "/ready":
+            self._send_json(200, {"status": "ready", "service": "PATH"})
+            return
+        if self.path == "/v1/info":
+            self._send_json(
+                200,
+                {
+                    "service": "PATH",
+                    "version": __version__,
+                    "model_version": MODEL_VERSION,
+                    "limits": {
+                        "max_request_bytes": MAX_REQUEST_BYTES,
+                        "max_observations": MAX_OBSERVATIONS,
+                        "max_forecast_horizon_days": 365,
+                    },
+                    "endpoints": [
+                        {"method": "GET", "path": "/health"},
+                        {"method": "GET", "path": "/ready"},
+                        {"method": "GET", "path": "/v1/info"},
+                        {"method": "POST", "path": "/v1/forecast"},
+                        {"method": "POST", "path": "/v1/evaluate"},
+                    ],
+                },
+            )
+            return
         self._send_json(404, {"error": "not_found", "message": "Endpoint not found."})
 
     def do_POST(self) -> None:
-        if self.path != "/v1/forecast":
+        if self.path not in {"/v1/forecast", "/v1/evaluate"}:
             self._send_json(404, {"error": "not_found", "message": "Endpoint not found."})
             return
         content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
@@ -81,24 +109,35 @@ class ForecastRequestHandler(BaseHTTPRequestHandler):
             if not isinstance(fill_missing_zero, bool):
                 raise ForecastError("fill_missing_zero must be a boolean.")
             observations = parse_observations(records)
+            if self.path == "/v1/evaluate":
+                self._send_json(
+                    200,
+                    {"evaluation": backtest(observations, horizon, fill_missing_zero=fill_missing_zero)},
+                )
+                return
             results = forecast(
                 observations,
                 ForecastConfig(horizon=horizon),
                 fill_missing_zero=fill_missing_zero,
             )
-            self._send_json(200, {
-                "model_version": results[0].model_version if results else None,
-                "forecast_count": len(results),
-                "forecasts": [item.as_dict() for item in results],
-            })
+            self._send_json(
+                200,
+                {
+                    "model_version": results[0].model_version if results else None,
+                    "forecast_count": len(results),
+                    "forecasts": [item.as_dict() for item in results],
+                },
+            )
         except (json.JSONDecodeError, UnicodeDecodeError):
             self._send_json(400, {"error": "invalid_json", "message": "Request body must contain valid UTF-8 JSON."})
         except (ForecastError, ValueError) as exc:
             self._send_json(400, {"error": "invalid_request", "message": str(exc)})
+        except RecursionError:
+            self._send_json(400, {"error": "invalid_json", "message": "JSON nesting exceeds the supported parser depth."})
         except (BrokenPipeError, ConnectionResetError):
             LOGGER.debug("Client disconnected before response completion.")
         except Exception:
-            LOGGER.exception("Unexpected error while processing forecast request.")
+            LOGGER.exception("Unexpected error while processing request.")
             self._send_json(500, {"error": "internal_error", "message": "The request could not be completed."})
 
 
