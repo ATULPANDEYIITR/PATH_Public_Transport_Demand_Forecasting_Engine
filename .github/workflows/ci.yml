@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -41,3 +40,45 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Check CLI help
         run: python main.py --help
+
+  container:
+    name: Docker build and runtime smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build container image
+        run: docker build --pull -t path-demand-forecasting-engine:ci .
+      - name: Start container and verify HTTP readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name path-api-ci -p 127.0.0.1:18080:8080 path-demand-forecasting-engine:ci
+          cleanup() {
+            docker logs path-api-ci || true
+            docker rm -f path-api-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          python - <<'PY'
+          import json
+          import time
+          from urllib.request import urlopen
+
+          endpoints = ("/health", "/ready", "/v1/info")
+          last_error = None
+          for attempt in range(30):
+              try:
+                  for endpoint in endpoints:
+                      with urlopen(f"http://127.0.0.1:18080{endpoint}", timeout=2) as response:
+                          if response.status != 200:
+                              raise RuntimeError(f"{endpoint} returned HTTP {response.status}")
+                          payload = json.loads(response.read())
+                          if not payload:
+                              raise RuntimeError(f"{endpoint} returned an empty response")
+                  break
+              except Exception as exc:
+                  last_error = exc
+                  time.sleep(1)
+          else:
+              raise SystemExit(f"Container did not become ready: {last_error}")
+          PY
