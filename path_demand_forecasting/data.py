@@ -1,6 +1,7 @@
 """Validated input parsing and daily route/stop series preparation."""
 
 import csv
+import json
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime, timedelta
@@ -71,12 +72,36 @@ def parse_observations(records: Iterable[Mapping[str, Any]]) -> list[DemandObser
     return result
 
 
+def _reject_json_constant(token: str) -> None:
+    """Reject JavaScript-style NaN and Infinity values that are not valid JSON."""
+    raise DataValidationError(f"JSON input contains unsupported numeric constant {token}.")
+
+
 def load_observations(path: str | Path) -> list[DemandObservation]:
-    """Read a bounded UTF-8 CSV file with the documented input columns."""
+    """Load bounded UTF-8 CSV or JSON demand observations.
+
+    JSON accepts either a top-level array of observations or an object containing
+    an observations array. Both formats use the same validation rules.
+    """
     source = Path(path)
     try:
         if source.stat().st_size > MAX_CSV_BYTES:
-            raise DataValidationError("CSV exceeds the 100 MB limit.")
+            raise DataValidationError("Input file exceeds the 100 MB limit.")
+    except OSError as exc:
+        raise DataValidationError(f"Cannot access input file {source}: {exc}") from exc
+
+    if source.suffix.lower() == ".json":
+        try:
+            with source.open("r", encoding="utf-8-sig") as stream:
+                payload = json.load(stream, parse_constant=_reject_json_constant)
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise DataValidationError(f"Cannot read valid UTF-8 JSON input file {source}: {exc}") from exc
+        records = payload.get("observations") if isinstance(payload, Mapping) else payload
+        if not isinstance(records, list):
+            raise DataValidationError("JSON input must be an observation array or an object with an observations array.")
+        return parse_observations(records)
+
+    try:
         with source.open("r", encoding="utf-8-sig", newline="") as stream:
             reader = csv.DictReader(stream)
             headers = set(reader.fieldnames or [])
@@ -92,6 +117,8 @@ def load_observations(path: str | Path) -> list[DemandObservation]:
                 rows.append(item)
     except OSError as exc:
         raise DataValidationError(f"Cannot read input file {source}: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise DataValidationError(f"Input file {source} must be UTF-8 encoded.") from exc
     except csv.Error as exc:
         raise DataValidationError(f"Invalid CSV data: {exc}") from exc
     return parse_observations(rows)

@@ -44,14 +44,24 @@ class ForecastTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ForecastConfig(interval_multiplier=float("nan"))
 
-    def test_backtest_returns_metrics(self) -> None:
+    def test_backtest_returns_error_and_bias_diagnostics(self) -> None:
         result = backtest(make_series(42), horizon=7)
         self.assertEqual(result["horizon"], 7)
         self.assertEqual(result["series_count"], 1)
         self.assertEqual(result["observations"], 7)
-        self.assertIn("mae", result)
-        self.assertIn("rmse", result)
-        self.assertIn("wape_pct", result)
+        for metric in ("mae", "rmse", "wape_pct", "bias", "smape_pct"):
+            self.assertIn(metric, result)
+            self.assertIn(metric, result["by_series"][0])
+
+    def test_zero_demand_series_has_defined_percentage_metrics(self) -> None:
+        observations = make_series(14)
+        observations = [
+            item.__class__(item.service_date, item.route_id, item.stop_id, 0)
+            for item in observations
+        ]
+        result = backtest(observations, horizon=7)
+        self.assertIsNone(result["wape_pct"])
+        self.assertEqual(result["smape_pct"], 0.0)
 
 
 if __name__ == "__main__":

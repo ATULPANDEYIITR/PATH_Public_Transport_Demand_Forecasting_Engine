@@ -1,15 +1,12 @@
 """Tests for ingestion and calendar validation."""
 
+import json
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
 
-from path_demand_forecasting.data import (
-    load_observations,
-    parse_observations,
-    prepare_series,
-)
+from path_demand_forecasting.data import load_observations, parse_observations, prepare_series
 from path_demand_forecasting.errors import DataValidationError
 
 
@@ -64,6 +61,23 @@ class DataParsingTests(unittest.TestCase):
             path.write_text("route_id,stop_id,boardings\nR,S,10\n", encoding="utf-8")
             with self.assertRaisesRegex(DataValidationError, "timestamp"):
                 load_observations(path)
+
+    def test_json_loader_accepts_array_and_observations_object(self) -> None:
+        record = {"timestamp": "2026-01-01", "route_id": "R", "stop_id": "S", "boardings": 10}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "demand.json"
+            path.write_text(json.dumps({"observations": [record]}), encoding="utf-8")
+            self.assertEqual(load_observations(path)[0].boardings, 10)
+            path.write_text(json.dumps([record]), encoding="utf-8")
+            self.assertEqual(load_observations(path)[0].service_date, date(2026, 1, 1))
+
+    def test_json_loader_rejects_invalid_shapes_and_non_finite_values(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "demand.json"
+            for content in ('{"items": []}', "NaN", "{invalid"):
+                path.write_text(content, encoding="utf-8")
+                with self.subTest(content=content), self.assertRaises(DataValidationError):
+                    load_observations(path)
 
 
 if __name__ == "__main__":
