@@ -1,45 +1,42 @@
 # PATH: Public Transport Demand Forecasting Engine
 
-PATH forecasts daily passenger boardings independently for each public-transport route and stop. It provides a reproducible command-line workflow, a small JSON HTTP API, and a dependency-free forecasting baseline that can run locally or in a container.
+PATH forecasts daily passenger boardings independently for each public-transport route and stop. It provides a reproducible command-line workflow, a dependency-free JSON HTTP API, CSV/JSON file ingestion, chronological evaluation, and a hardened local container deployment.
 
 ## Capabilities
 
-- Reads daily demand observations from UTF-8 CSV or JSON.
+- Ingests UTF-8 CSV files and JSON files, or accepts JSON observations over HTTP.
 - Validates service dates, route and stop identifiers, and non-negative integer boardings.
-- Aggregates additive rows for the same route, stop, and date.
+- Normalizes timezone-aware timestamps to UTC and aggregates additive rows for the same route, stop, and date.
+- Rejects missing calendar dates by default; zero filling requires an explicit option.
 - Forecasts a configurable horizon using weekday seasonality and a bounded recent trend.
-- Exports point forecasts and an estimated lower/upper range.
-- Evaluates forecasts against a time-ordered holdout window using MAE, RMSE, and WAPE.
-- Offers `/health` and `POST /v1/forecast` endpoints.
+- Exports point forecasts and heuristic lower/upper estimates.
+- Evaluates chronological holdouts using MAE, RMSE, WAPE, forecast bias, and sMAPE.
+- Exposes liveness, readiness, service metadata, forecast, and evaluation endpoints.
 - Runs on Python 3.11+ with no runtime third-party dependencies.
 
-## Requirements
+## Requirements and installation
 
 - Python 3.11 or newer.
-- Docker Engine with the Compose plugin is optional for container deployment.
+- Docker Engine and the Compose plugin are optional for container deployment.
 
-## Install
+Create and activate a virtual environment, then install the package:
 
-From the repository root:
+    python -m venv .venv
 
-```bash
-python -m venv .venv
-```
+    # Linux/macOS
+    . .venv/bin/activate
 
-Activate the environment, then install the package:
+    # Windows PowerShell
+    .venv\Scripts\Activate.ps1
 
-```bash
-# Linux/macOS
-. .venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install .
 
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
+For development, install in editable mode with:
 
-python -m pip install --upgrade pip
-python -m pip install .
-```
+    python -m pip install -e .
 
-For development, use `python -m pip install -e .`. Runtime functionality uses only the Python standard library. `requirements.txt` is retained for tooling that expects that filename; project metadata in `pyproject.toml` is authoritative.
+The runtime uses only the Python standard library. Ruff is a development/CI lint tool and is not a runtime dependency.
 
 ## Input data contract
 
@@ -47,63 +44,74 @@ CSV files must contain these columns:
 
 | Column | Required | Meaning |
 | --- | --- | --- |
-| `timestamp` or `date` | Yes | ISO 8601 service date or timestamp |
-| `route_id` | Yes | Non-empty route identifier |
-| `stop_id` | Yes | Non-empty stop identifier |
-| `boardings` | Yes | Non-negative whole-number passenger count |
+| timestamp or date | Yes | ISO 8601 service date or timestamp |
+| route_id | Yes | Non-empty route identifier |
+| stop_id | Yes | Non-empty stop identifier |
+| boardings | Yes | Non-negative whole-number passenger count |
+
+JSON input accepts either a top-level array or an object containing an observations array. Each observation uses the same fields as a CSV row:
+
+    {
+      "observations": [
+        {"timestamp": "2026-01-01", "route_id": "R10", "stop_id": "STOP-001", "boardings": 112},
+        {"timestamp": "2026-01-02", "route_id": "R10", "stop_id": "STOP-001", "boardings": 128}
+      ]
+    }
+
+Use the .json file extension for JSON files. JSON and CSV use the same validation and aggregation logic.
 
 Each row is an additive demand count. Multiple rows for the same route, stop, and UTC service date are summed. Timezone-aware values are converted to UTC before their service date is determined. Timestamps without an offset are treated as UTC.
 
-Each route/stop series must contain consecutive calendar dates. Missing dates are rejected by default because a missing record is not necessarily a zero-demand day. Use `--fill-missing-zero` only when the data owner confirms that absent dates represent no service or zero boardings.
+Each route/stop series must contain consecutive calendar dates. Missing dates are rejected by default because a missing record is not necessarily a zero-demand day. Use --fill-missing-zero only when the data owner confirms that absent dates represent no service or zero boardings.
 
-A sample file is available at `data/sample_demand.csv`.
+Input files are limited to 100 MiB and 500,000 observations. A sample CSV is available at data/sample_demand.csv.
 
 ## Usage
 
 ### Generate a forecast
 
-```bash
-python main.py forecast --input data/sample_demand.csv --output outputs/forecast.csv --horizon 7
-```
+    python main.py forecast --input data/sample_demand.csv --output outputs/forecast.csv --horizon 7
+
+The input may also be JSON:
+
+    python main.py forecast --input data/demand.json --output outputs/forecast.csv --horizon 7
 
 The equivalent installed command is:
 
-```bash
-path-demand-forecast forecast --input data/sample_demand.csv --output outputs/forecast.csv --horizon 7
-```
+    path-demand-forecast forecast --input data/sample_demand.csv --output outputs/forecast.csv --horizon 7
 
 Run as a module:
 
-```bash
-python -m path_demand_forecasting forecast --input data/sample_demand.csv --horizon 14
-```
+    python -m path_demand_forecasting forecast --input data/sample_demand.csv --horizon 14
 
 To intentionally treat missing calendar dates as zero:
 
-```bash
-python main.py forecast --input demand.csv --output forecasts.csv --fill-missing-zero
-```
+    python main.py forecast --input demand.csv --output forecasts.csv --fill-missing-zero
 
 ### Evaluate against a holdout window
 
-```bash
-python main.py evaluate --input data/sample_demand.csv --horizon 7
-```
+    python main.py evaluate --input data/sample_demand.csv --horizon 7
 
-The final `N` dates of each route/stop series are held out. The model is fitted on earlier dates and the result reports mean absolute error (MAE), root mean squared error (RMSE), and weighted absolute percentage error (WAPE). Evaluation requires at least seven training observations plus the holdout period.
+The final N dates of each route/stop series are held out. The model is fitted on earlier dates and reports:
+
+- MAE: average absolute forecast error.
+- RMSE: square root of average squared error; larger misses receive more weight.
+- WAPE: total absolute error divided by total actual demand. It is null when actual demand sums to zero.
+- Bias: mean prediction minus actual value. Positive values indicate over-forecasting; negative values indicate under-forecasting.
+- sMAPE: symmetric percentage error, from 0 to 200 percent, with zero/zero pairs contributing zero.
+
+The combined metrics are pooled across all held-out observations. Per-route/stop metrics are also returned. Evaluation requires at least seven training observations plus the holdout period.
 
 ### Run lint and tests
 
 Install the optional CI lint tool, then run lint, compile, and tests:
 
-```bash
-python -m pip install "ruff>=0.11,<1"
-python -m ruff check path_demand_forecasting tests main.py
-python -m compileall -q path_demand_forecasting tests main.py
-python -m unittest discover -s tests -p "test_*.py" -v
-```
+    python -m pip install "ruff>=0.11,<1"
+    python -m ruff check path_demand_forecasting tests main.py
+    python -m compileall -q path_demand_forecasting tests main.py
+    python -m unittest discover -s tests -p "test_*.py" -v
 
-The application and test suite use Python's standard library. Ruff is a development/CI tool only and is not a runtime dependency. The test suite uses Python's built-in `unittest` and does not need pytest.
+The test suite uses Python's built-in unittest and does not need pytest.
 
 ## Forecast model and limitations
 
@@ -117,101 +125,91 @@ This is a transparent baseline, not a production-trained machine-learning model.
 
 Start the server on loopback:
 
-```bash
-python main.py serve --host 127.0.0.1 --port 8080
-```
+    python main.py serve --host 127.0.0.1 --port 8080
+
+Supported endpoints:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /health | Process liveness |
+| GET | /ready | Process readiness |
+| GET | /v1/info | Service/model version, limits, and endpoint discovery |
+| POST | /v1/forecast | Generate forecasts |
+| POST | /v1/evaluate | Evaluate the final holdout window |
 
 Health check:
 
-```bash
-curl http://127.0.0.1:8080/health
-```
+    curl http://127.0.0.1:8080/health
 
 Forecast request:
 
-```bash
-curl -X POST http://127.0.0.1:8080/v1/forecast \
-  -H "Content-Type: application/json" \
-  -d '{
-    "horizon": 7,
-    "observations": [
-      {"timestamp": "2026-01-01", "route_id": "R10", "stop_id": "STOP-001", "boardings": 112},
-      {"timestamp": "2026-01-02", "route_id": "R10", "stop_id": "STOP-001", "boardings": 128}
-    ]
-  }'
-```
+    curl -X POST http://127.0.0.1:8080/v1/forecast \
+      -H "Content-Type: application/json" \
+      -d '{"horizon":7,"observations":[{"timestamp":"2026-01-01","route_id":"R10","stop_id":"STOP-001","boardings":112},{"timestamp":"2026-01-02","route_id":"R10","stop_id":"STOP-001","boardings":128}]}'
 
-The example request above is illustrative; a valid forecast needs at least seven consecutive daily observations per route/stop series. The request body is limited to 1 MiB. Unsupported media types return HTTP 415, malformed or invalid input returns HTTP 400, oversized bodies return HTTP 413, and unknown paths return HTTP 404.
+A valid forecast needs at least seven consecutive daily observations per route/stop series. Request bodies are limited to 1 MiB. Unsupported media types return HTTP 415, malformed or invalid input returns HTTP 400, oversized bodies return HTTP 413, and unknown paths return HTTP 404. See docs/API.md for the full contract.
 
-## Configuration
+## Configuration and security
 
-`.env.example` documents the supported environment variables. The Python CLI does not automatically load a `.env` file; export the variables in your shell before starting it. Docker Compose automatically reads a local `.env` file. The CLI reads these variables for the `serve` command:
+.env.example documents the supported environment variables. The Python CLI does not automatically load a .env file; export variables in your shell before starting it. Docker Compose automatically reads a local .env file.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PATH_HOST` | `127.0.0.1` | API bind address |
-| `PATH_PORT` | `8080` | API port |
-| `PATH_LOG_LEVEL` | `INFO` | Python logging level |
+| PATH_HOST | 127.0.0.1 | API bind address for direct CLI startup |
+| PATH_PORT | 8080 | API port |
+| PATH_LOG_LEVEL | INFO | Python logging level |
 
-The HTTP server has no built-in authentication or TLS. Keep the default loopback binding for local use. Before exposing it to a network, put it behind a trusted reverse proxy that provides TLS, authentication, request limits, and appropriate network controls. Do not put sensitive passenger-level data in this API; the input schema is intended for aggregated counts. The service has no persistent database or user store: requests are processed in memory and are not retained by the application.
+The HTTP server has no built-in authentication, authorization, rate limiting, or TLS. Keep the default CLI binding on loopback. Compose also publishes the host port on 127.0.0.1 by default. Before shared-network exposure, put the API behind a trusted gateway that provides TLS, authentication, authorization, rate limits, and network controls. Do not put passenger-identifiable data in this service; the schema is intended for aggregated counts. The service has no persistent database or user store: requests are processed in memory and are not retained by the application.
+
+Security reporting guidance is in SECURITY.md. The design and residual risks are documented in docs/THREAT_MODEL.md.
 
 ## Architecture
 
-```text
-CSV / JSON
-    |
-    v
-Input validation and UTC normalization
-    |
-    v
-Route-stop daily aggregation and calendar checks
-    |
-    v
-Weekly seasonal profile + capped trend
-    |
-    +----> Forecast CSV (CLI)
-    +----> JSON response (HTTP API)
-    +----> Holdout metrics (evaluation CLI)
-```
+    CSV / JSON / HTTP
+           |
+           v
+    Input validation and UTC normalization
+           |
+           v
+    Route-stop daily aggregation and calendar checks
+           |
+           v
+    Weekly seasonal profile + capped trend
+           |
+       +---+-------------------+
+       |                       |
+       v                       v
+    Forecast output       Holdout diagnostics
+    CSV / JSON            MAE / RMSE / WAPE / bias / sMAPE
 
-- `path_demand_forecasting/data.py`: parsing, validation, aggregation, missing-date policy.
-- `path_demand_forecasting/forecasting.py`: baseline model and backtesting metrics.
-- `path_demand_forecasting/io.py`: atomic CSV output.
-- `path_demand_forecasting/cli.py`: command-line interface.
-- `path_demand_forecasting/api.py`: standard-library HTTP API.
-- `tests/`: unit, CLI, and HTTP integration tests.
+- path_demand_forecasting/data.py: parsing, validation, aggregation, and missing-date policy.
+- path_demand_forecasting/forecasting.py: baseline model and backtesting metrics.
+- path_demand_forecasting/io.py: atomic CSV output.
+- path_demand_forecasting/cli.py: command-line interface.
+- path_demand_forecasting/api.py: standard-library HTTP API.
+- tests/: unit, CLI, and HTTP integration tests.
+
+See docs/ARCHITECTURE.md for component boundaries and extension guidance.
 
 ## Container deployment
 
 Build and start the API:
 
-```bash
-docker compose up --build -d
-```
+    docker compose up --build -d
 
-Check health:
+The published port is bound to host loopback by default. Check health:
 
-```bash
-curl http://127.0.0.1:8080/health
-```
+    curl http://127.0.0.1:8080/health
 
-Stop the service:
+Inspect logs and stop the service:
 
-```bash
-docker compose down
-```
+    docker compose logs --follow path-api
+    docker compose down
 
-The container runs as a non-root user, uses a read-only root filesystem, drops Linux capabilities, and includes a health check. Configure an external TLS/authentication proxy before network exposure. The Compose service maps host port `PATH_PORT` (default `8080`) to container port `8080`.
+The container runs as a non-root user, uses a read-only root filesystem, drops Linux capabilities, enables no-new-privileges, and includes a health check. The CI workflow builds the image and exercises its health/readiness/metadata endpoints. Configure an external TLS/authentication proxy before shared-network exposure. The Compose service maps host port PATH_PORT (default 8080) to container port 8080.
 
-## Troubleshooting
-
-- **Missing service dates:** inspect route/stop date coverage. Use `--fill-missing-zero` only when missing dates really mean zero demand.
-- **Insufficient history:** supply at least seven consecutive observations for each route/stop series.
-- **Invalid boardings:** values must be whole, non-negative counts; fractional or negative values are rejected.
-- **CSV encoding:** save as UTF-8. UTF-8 with a byte-order mark is also accepted.
-- **Port already in use:** choose a different `--port` or `PATH_PORT` value.
-- **Container unhealthy:** inspect `docker compose logs path-api` and confirm the health endpoint responds on the configured port.
+Operational guidance is in docs/OPERATIONS.md.
 
 ## Project status
 
-The current implementation is a baseline forecasting engine. See [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), and [CHANGELOG.md](CHANGELOG.md) for implementation status and change history. The CI workflow runs Ruff lint, package build/install, compile, unit/integration tests, and CLI checks on Python 3.11, 3.12, and 3.13.
+PATH is a baseline route/stop forecasting engine with CLI, HTTP, CSV/JSON ingestion, evaluation, tests, and container support. See PLAN.md, PROGRESS.md, CHANGELOG.md, docs/ASSESSMENT.md, and docs/ROADMAP.md for current engineering status and next milestones.

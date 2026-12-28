@@ -6,13 +6,20 @@ All notable project changes are recorded here.
 
 ### Added
 
-- Daily route/stop passenger demand ingestion and validation.
-- Weekly-seasonal demand forecasts with a capped trend signal and estimated ranges.
-- CSV forecast and holdout-evaluation CLI commands.
-- JSON HTTP forecast API and health endpoint.
-- Unit and HTTP integration tests, sample input, Python packaging, Ruff linting in CI, and container deployment files.
+- Bounded JSON-file ingestion using the existing CSV validation and aggregation rules.
+- Directional bias and sMAPE metrics in holdout evaluation.
+- POST /v1/evaluate, GET /ready, and GET /v1/info endpoints.
+- HTTP response security headers for cache, MIME sniffing, framing, referrer, and content policy.
+- Repository assessment, architecture reference, API reference, threat model, operations guide, and prioritized development roadmap.
+- Weekly Dependabot update configuration for GitHub Actions and Python packaging.
+
+### Changed
+
+- Docker Compose now publishes its host port on loopback by default.
+- CI now runs on pushes to feature branches and includes a Docker build/runtime smoke test.
+- README and CLI help now describe CSV and JSON input consistently.
 
 ### Security and reliability
 
-- Added bounded CSV/HTTP payload sizes, strict field validation, safe error responses, and atomic forecast-file output.
-- Configured the container to run as a non-root user with a read-only filesystem and dropped Linux capabilities.
+- Preserved the standard-library runtime and the existing forecasting architecture.
+- Kept API authentication/TLS as explicit gateway requirements instead of implying the unauthenticated service is safe for public exposure.

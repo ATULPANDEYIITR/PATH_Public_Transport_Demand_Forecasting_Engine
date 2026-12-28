@@ -1,36 +1,46 @@
 # PATH implementation plan
 
+## Current baseline
+
+PATH is a Python 3.11+ route/stop demand forecasting engine with a standard-library CLI, JSON HTTP API, CSV export, chronological holdout evaluation, unit/integration tests, and Docker deployment. The service is in-memory and intentionally has no frontend, database, or account system.
+
 ## Definition of done
 
-- [x] Define and validate a documented daily demand input contract.
+- [x] Define and validate the daily demand input contract.
+- [x] Support bounded CSV and JSON-file ingestion.
 - [x] Forecast boardings independently for each route and stop.
-- [x] Provide a reproducible baseline model with bounded trend and an estimated range.
-- [x] Expose forecast and evaluation commands with deterministic CSV/JSON output.
-- [x] Expose a health endpoint and a bounded JSON forecast API.
+- [x] Provide a reproducible weekly-seasonal baseline with bounded trend and heuristic range.
+- [x] Expose forecast and evaluation commands.
+- [x] Report MAE, RMSE, WAPE, directional bias, and sMAPE for holdout evaluations.
+- [x] Expose liveness, readiness, service metadata, forecast, and evaluation HTTP endpoints.
 - [x] Add unit and HTTP integration tests for core, error, and edge paths.
-- [x] Add Python packaging, configuration examples, CI, and container deployment files.
-- [x] Document installation, usage, model assumptions, API, operations, and limitations.
-- [x] Add Ruff linting, package build/install, compilation, tests, and CLI checks to CI.
-- [x] Pass the GitHub Actions matrix on Python 3.11, 3.12, and 3.13.
-- [ ] Verify the full README-only setup from a fresh clone in a Git-capable execution environment. The current execution container cannot resolve github.com.
-- [ ] Build and run the container on a Docker-capable host.
-- [ ] Create and push backup and release tags. Tag creation is not exposed by the available GitHub connector; the original state is preserved on backup-before-agent.
-- [ ] Deploy to a live environment when a deployment platform, domain, and credentials are configured.
+- [x] Add Python packaging, Ruff linting, CI, and container deployment files.
+- [x] Bind the published Compose host port to loopback by default.
+- [x] Add a Docker build and runtime smoke test to CI.
+- [x] Document setup, usage, model assumptions, API, security, operations, architecture, and limitations.
+- [ ] Verify all updated GitHub Actions jobs on the development pull request.
+- [ ] Perform an independent Docker Compose test on a Docker-capable operator host.
+- [ ] Complete clean-clone installation from a local Git-capable environment.
+- [ ] Add a release and tag policy after the repository owner confirms versioning expectations.
+- [ ] Deploy only after a platform, domain, gateway, and credentials are configured.
 
-## Prioritized milestones
+## Development priorities
 
-1. **Data and model foundation:** strict ingestion, daily series checks, explicit zero-fill choice, route/stop weekly-seasonal forecast, and holdout metrics.
-2. **Interfaces:** CLI for forecast/backtest and a dependency-free JSON HTTP API.
-3. **Quality and operations:** tests, input limits, safe CSV output, Ruff lint, CI, non-root container, and health checks.
-4. **Documentation and release readiness:** usage guide, sample input, configuration, change log, and progress record.
-5. **External verification and deployment:** GitHub-hosted CI passed; full README-only clean-clone and Docker checks require an execution environment with Git/network and Docker access. Tag creation depends on repository ref-write support. Live deployment requires existing hosting configuration and credentials.
+1. Data contract and validation.
+2. Forecasting and evaluation quality.
+3. HTTP interface and error handling.
+4. Container and CI reliability.
+5. Documentation, threat model, and operational guidance.
+6. Rolling-origin validation, seasonal-naive benchmark, and prediction interval calibration.
+7. Transport calendar, disruption, timetable, capacity, event, and weather features with source provenance.
+8. Persistence, authentication, dashboards, and asynchronous jobs only when a shared deployment requires them.
 
 ## Decisions
 
-- Use Python 3.11+ and the standard library only so the core can be installed without runtime third-party packages.
-- Treat input rows for the same route, stop, and service date as additive counts.
-- Interpret naive timestamps as UTC and normalize timezone-aware timestamps to UTC before deriving service dates.
-- Reject missing calendar dates by default. Zero filling is available only through an explicit option because an absent record does not necessarily mean zero passenger demand.
-- Use a transparent weekly-seasonal profile with a capped trend signal. The range is a heuristic estimate, not a calibrated statistical prediction interval.
-- Bind the HTTP API to loopback by default. Public exposure requires a trusted TLS/authentication proxy.
-- Use Ruff as a CI-only static lint tool; it is not a runtime dependency.
+- Use Python 3.11+ and the standard library for runtime functionality.
+- Treat rows with the same route, stop, and service date as additive counts.
+- Interpret naive timestamps as UTC and normalize offset-aware timestamps to UTC before deriving service dates.
+- Reject missing calendar dates by default. Zero filling requires an explicit option.
+- Keep forecast ranges labeled as heuristic until calibrated on operator data.
+- Keep the API loopback-bound by default. Public exposure requires a trusted TLS/authentication gateway.
+- Do not introduce a database, frontend, or user-account system without a concrete use case.

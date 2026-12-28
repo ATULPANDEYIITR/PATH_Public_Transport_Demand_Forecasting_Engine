@@ -1,42 +1,38 @@
 # Work progress
 
-## Starting state
+## Inspected starting point
 
+- Repository: ATULPANDEYIITR/PATH_Public_Transport_Demand_Forecasting_Engine.
 - Default branch: main.
-- Starting commit: 3b38f08b740fca09c233bd238868ff3e96fd546b.
-- The authenticated GitHub connection reported admin and push access.
-- The original tree contained a minimal Python entry point, a short README, requirements file, an empty package marker, and one no-op test.
-- Baseline: python main.py printed an initialization message; pytest reported one passing test with an unconditional assertion; unittest discovered zero tests.
-- No open issues or pull requests, workflow files, or deployment configuration were found.
-- Direct git clone from the execution container was blocked because it could not resolve github.com. Repository reads and writes were completed through the authenticated GitHub connection.
-- The backup-before-agent branch preserves the original commit. The available GitHub connector does not expose a tag-create action, so the requested backup tag was not created.
+- Starting commit inspected: 813ab565d948bd2c05e3a78c3bec8713dda3efd5.
+- Connected GitHub identity: ATULPANDEYIITR.
+- The connected account reported admin, maintain, and push permissions.
+- Main had two branches in the inspected snapshot: main and backup-before-agent.
+- No pull requests were listed at the start of this development pass.
+- Latest baseline GitHub Actions run #5 passed on Python 3.11, 3.12, and 3.13.
+- The repository was a dependency-free Python package with CLI, HTTP API, forecasting/data modules, tests, Dockerfile, Compose, and CI.
+- It had no frontend, database, migrations, authentication, persistent job store, or license file.
 
-## Completed
+## Development branch
 
-- Documented the input contract, validation rules, model behavior, error handling, milestones, and decisions in PLAN.md.
-- Implemented daily demand parsing, route/stop aggregation, UTC normalization, gap validation, and explicit zero-fill support.
-- Implemented weekly-seasonal forecasts, a capped trend, heuristic forecast ranges, and holdout evaluation metrics.
-- Implemented the CSV CLI, JSON HTTP API, /health endpoint, request-size limits, and input validation.
-- Added ingestion, forecasting, CLI, and HTTP integration tests.
-- Added Python packaging, synthetic sample data, GitHub Actions CI, Ruff linting, Dockerfile, Compose, environment example, Docker ignore rules, and revised git ignore rules.
-- Added README setup, usage, input contract, model limitations, API, security, architecture, container operations, and troubleshooting sections.
-- Implementation commit: 9820254b4f35ea832fa97f0cc46e9305bcca65bc.
-- CI lint workflow commit: 3faa52601db8e023157d2357a8032dfbc4b76fb8.
-- Ruff cleanup commit: f6803cf219378e828490a8749ca9f5a84421790c.
-- The main branch updates were fast-forward only. The backup-before-agent branch remains at the initial commit.
-- Final whitespace validation passed. The common API-key, cloud-key, and private-key pattern scan found no matches.
+Branch: feat/forecasting-platform-expansion-2026-12-28
 
-## Verification
+### Completed commits
 
-- Local unit tests: 21 passed.
-- Local pytest: 21 passed, with six subtests passed.
-- Local compile check, wheel build, wheel installation in a clean virtual environment, CLI help, forecast generation, evaluation, and CSV output smoke checks passed.
-- Final GitHub Actions run [#51085638688](https://github.com/ATULPANDEYIITR/PATH_Public_Transport_Demand_Forecasting_Engine/actions/runs/51085638688) completed successfully on Python 3.11, 3.12, and 3.13. All three jobs passed Ruff lint, package build/install, compilation, unit/integration tests, and CLI help.
-- A global pip check reported an unrelated shared-container conflict: moviepy 2.2.1 requires pillow below 12.0, while the shared container has pillow 12.3.0. PATH itself has no runtime third-party dependencies.
+- 099a6828b7924384e923c634ecb33f19d1c3fdba — JSON-file ingestion, richer evaluation metrics, service metadata/readiness, evaluation API, response security headers, and regression tests.
+- 2d06d7f593c949ad8f35132aea57c99e3118d915 — loopback-only Compose host publishing, Docker runtime smoke tests in CI, all-branch push CI, and Dependabot configuration.
+- 02795de34a7003909b83b763fcd29e69971465e5 — repository assessment, architecture, API reference, threat model, and 36-item prioritized roadmap.
 
-## Pending / blocked
+## Verification status
 
-- The requested README-only fresh-clone verification was not performed locally because the execution container cannot resolve github.com. GitHub-hosted Actions performed fresh checkouts and passed the CI build and test steps.
-- Docker is not installed in the execution container, so the image was not built or run. Dockerfile and Compose configuration still need a Docker-capable host check.
-- No deployment platform, domain, or credentials were configured. No live deployment or URL was created.
-- The connector does not expose a Git tag-create operation. The backup branch exists, but backup-before-agent and release tags remain uncreated.
+The baseline CI history includes successful run #5 on 22 December 2026. The new implementation commits have been pushed to the feature branch through the GitHub connection. The updated CI workflow is intended to validate Python 3.11/3.12/3.13 and build/start the Docker image.
+
+Do not treat the new implementation as fully verified until the development pull request's workflow runs finish. Docker Compose still requires an independent operator-host check.
+
+## Pending
+
+- Complete README, API, security, and operations documentation synchronization.
+- Execute and inspect the pull-request CI matrix and Docker smoke-test job.
+- Fix any static-analysis or test failures found by the hosted workflow.
+- Keep the pull request open for review; do not merge to main without explicit approval.
+- Live deployment, database persistence, authentication, and frontend remain out of scope until their requirements are defined.
